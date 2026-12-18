@@ -514,8 +514,57 @@
         const STORAGE_KEY_ARRIVED = 'ruby_wedding_arrived_v1';
         const STORAGE_KEY_CUSTOM = 'ruby_wedding_custom_guests_v1';
 
+        // URL Web App của Google Apps Script (xem apps-script/Code.gs). Để trống = chỉ lưu local.
+        const SYNC_URL = '';
+        const SYNC_INTERVAL_MS = 8000;
+        let pendingSync = 0;
+
         const groupMap = {};
         GROUPS.forEach(g => groupMap[g.id] = g);
+
+        function applyRemote(data) {
+            if (!data || !data.arrived) return;
+            arrivedMap = data.arrived;
+            customGuests = data.custom || [];
+            saveState();
+            rebuildGuestList();
+            updateDashboard();
+            renderGuests();
+            if (currentView === 'tables') renderTables();
+        }
+
+        async function pullRemote() {
+            if (!SYNC_URL || pendingSync > 0) return;
+            try {
+                const res = await fetch(SYNC_URL);
+                const data = await res.json();
+                if (pendingSync === 0) applyRemote(data);
+            } catch (e) { /* offline: giữ dữ liệu local */ }
+        }
+
+        async function pushRemote(payload) {
+            if (!SYNC_URL) return;
+            pendingSync++;
+            try {
+                // text/plain để tránh CORS preflight với Apps Script
+                const res = await fetch(SYNC_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                pendingSync--;
+                if (pendingSync === 0) applyRemote(data);
+            } catch (e) {
+                pendingSync--;
+                showToast('Chưa đồng bộ được lên Google Sheet');
+            }
+        }
+
+        function guestRow(g) {
+            const group = groupMap[g.groupId];
+            return { group: group.name, tables: group.tables, relation: g.relation, title: g.title, name: g.name, count: g.count, isCustom: g.isCustom };
+        }
 
         let arrivedMap = {};       // { guestId: timestamp }
         let customGuests = [];     // Danh sách khách phát sinh
@@ -762,13 +811,15 @@
 
         // ==================== TƯƠNG TÁC NGƯỜI DÙNG ====================
         function toggleCheckIn(id) {
+            const guest = allGuests.find(g => g.id === id);
             if (arrivedMap[id]) {
                 delete arrivedMap[id];
                 showToast('Đã chuyển về: Chưa đến');
+                pushRemote({ action: 'uncheck', id });
             } else {
                 arrivedMap[id] = Date.now();
-                const guest = allGuests.find(g => g.id === id);
                 showToast(`Đã check-in: ${guest ? guest.name : 'Khách'}`);
+                if (guest) pushRemote({ action: 'check', id, ts: arrivedMap[id], row: guestRow(guest) });
             }
             saveState();
             updateDashboard();
@@ -876,6 +927,10 @@
             customGuests.unshift({ id: newId, groupId, relation, title, name, count });
             if (isArrived) arrivedMap[newId] = Date.now();
 
+            const guest = { id: newId, groupId, relation, title, name, count };
+            pushRemote({ action: 'addCustom', guest });
+            if (isArrived) pushRemote({ action: 'check', id: newId, ts: arrivedMap[newId], row: guestRow({ ...guest, isCustom: true }) });
+
             saveState();
             rebuildGuestList();
             updateDashboard();
@@ -893,6 +948,7 @@
         function confirmResetData() {
             arrivedMap = {};
             customGuests = [];
+            pushRemote({ action: 'reset' });
             saveState();
             rebuildGuestList();
             updateDashboard();
@@ -999,6 +1055,8 @@
             updateDashboard();
             renderGuests();
             lucide.createIcons();
+            pullRemote();
+            setInterval(pullRemote, SYNC_INTERVAL_MS);
         };
     </script>
 </body>
