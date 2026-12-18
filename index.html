@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Check-in Đám Cưới | Duy Anh & Uyên Nhi</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Playfair Display -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        cream: '#FAF6F0',
+                        burgundy: {
+                            DEFAULT: '#721C24',
+                            dark: '#521117',
+                            light: '#9A2E38'
+                        },
+                        gold: {
+                            DEFAULT: '#C5A059',
+                            light: '#E3C996',
+                            dark: '#9E7B36'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Tối ưu cảm ứng và thanh cuộn trên mobile */
+        body {
+            background-color: #FAF6F0;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Hiệu ứng chạm nhẹ */
+        .tap-active:active {
+            transform: scale(0.97);
+        }
+        /* Animation cho Modal & Toast */
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.25s ease-out forwards;
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.2s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="text-stone-800 antialiased pb-24">
+
+    <!-- ==================== HEADER & DASHBOARD CỐ ĐỊNH ==================== -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-gold/30 shadow-sm">
+        <!-- Tiêu đề Đám cưới -->
+        <div class="bg-gradient-to-r from-burgundy-dark via-burgundy to-burgundy-dark text-white px-4 py-2.5 flex items-center justify-between">
+            <div>
+                <h1 class="font-serif text-lg font-bold tracking-wide leading-tight flex items-center gap-1.5">
+                    Duy Anh <span class="text-gold-light">&</span> Uyên Nhi
+                </h1>
+                <p class="text-[11px] text-gold-light/90 font-medium tracking-wider uppercase">Ruby • 20.12.2026 • Rev.07</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <button onclick="openExportModal()" title="Xuất báo cáo CSV" class="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white tap-active transition">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                </button>
+                <button onclick="openResetModal()" title="Reset dữ liệu" class="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white tap-active transition">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Dashboard Thống kê nhanh -->
+        <div class="grid grid-cols-4 gap-1.5 px-3 py-2 bg-cream/70 border-b border-gold/20">
+            <div class="bg-white rounded-xl p-1.5 text-center border border-stone-200/70 shadow-sm">
+                <div class="text-[10px] font-medium text-stone-500 uppercase">Tổng khách</div>
+                <div id="stat-total" class="text-base font-bold text-stone-800 leading-tight mt-0.5">0</div>
+            </div>
+            <div class="bg-emerald-50 rounded-xl p-1.5 text-center border border-emerald-200 shadow-sm">
+                <div class="text-[10px] font-semibold text-emerald-700 uppercase">Đã đến</div>
+                <div id="stat-arrived" class="text-base font-bold text-emerald-700 leading-tight mt-0.5">0</div>
+            </div>
+            <div class="bg-amber-50 rounded-xl p-1.5 text-center border border-amber-200 shadow-sm">
+                <div class="text-[10px] font-semibold text-amber-700 uppercase">Chưa đến</div>
+                <div id="stat-pending" class="text-base font-bold text-amber-700 leading-tight mt-0.5">0</div>
+            </div>
+            <div class="bg-rose-50 rounded-xl p-1.5 text-center border border-rose-200 shadow-sm">
+                <div class="text-[10px] font-semibold text-burgundy uppercase">Chỗ trống</div>
+                <div id="stat-empty" class="text-base font-bold text-burgundy leading-tight mt-0.5">0</div>
+            </div>
+        </div>
+
+        <!-- Thanh tìm kiếm nhanh -->
+        <div class="px-3 pt-2 pb-1.5">
+            <div class="relative">
+                <i data-lucide="search" class="w-4 h-4 text-gold-dark absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input
+                    id="search-input"
+                    type="text"
+                    placeholder="Tìm tên (gõ không dấu OK), bàn L01, phụ trách..."
+                    class="w-full pl-10 pr-9 py-2.5 bg-cream/60 border border-gold/40 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-burgundy/30 focus:border-burgundy transition placeholder:text-stone-400"
+                    oninput="handleSearch(this.value)"
+                >
+                <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-stone-400 hover:text-stone-700 hover:bg-stone-200/60">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Thanh chuyển chế độ xem & Bộ lọc nhanh -->
+        <div class="px-3 pb-2.5 flex flex-col gap-2">
+            <!-- Chế độ xem: Danh sách khách / Sơ đồ bàn -->
+            <div class="grid grid-cols-2 bg-stone-100 p-1 rounded-xl">
+                <button id="tab-guests" onclick="switchView('guests')" class="py-1.5 text-xs font-semibold rounded-lg transition flex items-center justify-center gap-1.5 bg-burgundy text-white shadow-sm">
+                    <i data-lucide="users" class="w-3.5 h-3.5"></i> Danh sách khách
+                </button>
+                <button id="tab-tables" onclick="switchView('tables')" class="py-1.5 text-xs font-semibold rounded-lg transition flex items-center justify-center gap-1.5 text-stone-600 hover:text-stone-900">
+                    <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i> Sơ đồ bàn & Chỗ trống
+                </button>
+            </div>
+
+            <!-- Filter Pills (chỉ hiện ở tab Danh sách khách) -->
+            <div id="filter-bar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+                <button data-filter="all" onclick="setStatusFilter('all')" class="filter-pill px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition bg-burgundy text-white border border-burgundy">
+                    Tất cả (<span id="count-all">0</span>)
+                </button>
+                <button data-filter="pending" onclick="setStatusFilter('pending')" class="filter-pill px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition bg-white text-stone-600 border border-stone-200">
+                    Chưa đến (<span id="count-pending">0</span>)
+                </button>
+                <button data-filter="arrived" onclick="setStatusFilter('arrived')" class="filter-pill px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition bg-white text-stone-600 border border-stone-200">
+                    Đã đến (<span id="count-arrived">0</span>)
+                </button>
+                <!-- Badge hiển thị khi đang lọc theo nhóm bàn -->
+                <button id="group-filter-badge" onclick="clearGroupFilter()" class="hidden px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap bg-gold/20 text-burgundy border border-gold flex items-center gap-1">
+                    <span id="group-filter-label">Nhóm</span>
+                    <i data-lucide="x" class="w-3 h-3"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== NỘI DUNG CHÍNH ==================== -->
+    <main class="px-3 pt-3 max-w-2xl mx-auto">
+        <!-- View 1: Danh sách khách mời -->
+        <section id="view-guests" class="space-y-2.5">
+            <div id="guest-list" class="space-y-2"></div>
+            <div id="empty-state" class="hidden py-12 text-center">
+                <div class="w-14 h-14 mx-auto rounded-full bg-gold/15 flex items-center justify-center text-gold-dark mb-3">
+                    <i data-lucide="search-x" class="w-7 h-7"></i>
+                </div>
+                <p class="text-sm font-medium text-stone-600">Không tìm thấy khách mời phù hợp</p>
+                <button onclick="resetAllFilters()" class="mt-3 px-4 py-2 bg-burgundy text-white text-xs font-semibold rounded-xl tap-active">
+                    Xóa bộ lọc
+                </button>
+            </div>
+        </section>
+
+        <!-- View 2: Sơ đồ bàn / Chỗ trống -->
+        <section id="view-tables" class="hidden space-y-3">
+            <!-- Ghi chú cách tính chỗ trống -->
+            <div class="bg-white rounded-xl p-3 border border-gold/30 flex items-center justify-between text-xs text-stone-600 shadow-sm">
+                <span class="flex items-center gap-1.5 font-medium">
+                    <i data-lucide="info" class="w-4 h-4 text-gold-dark shrink-0"></i>
+                    Bấm vào nhóm bàn để lọc nhanh khách
+                </span>
+                <select id="vacancy-mode" onchange="renderTables()" class="bg-cream border border-gold/40 rounded-lg px-2 py-1 text-[11px] font-semibold text-burgundy focus:outline-none">
+                    <option value="arrived">Trống theo Đã đến</option>
+                    <option value="planned">Trống theo Dự kiến</option>
+                </select>
+            </div>
+            <div id="table-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        </section>
+    </main>
+
+    <!-- ==================== NÚT NỔI THÊM KHÁCH PHÁT SINH ==================== -->
+    <button onclick="openAddGuestModal()" class="fixed bottom-5 right-4 z-20 bg-gradient-to-br from-burgundy-light to-burgundy-dark text-white px-4 py-3 rounded-full shadow-lg shadow-burgundy/30 flex items-center gap-2 font-semibold text-sm tap-active border border-gold/40">
+        <i data-lucide="user-plus" class="w-4 h-4"></i>
+        <span>Thêm khách</span>
+    </button>
+
+    <!-- ==================== MODAL THÊM KHÁCH PHÁT SINH ==================== -->
+    <div id="modal-add" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in">
+        <div class="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl p-5 shadow-2xl animate-slide-up">
+            <div class="flex items-center justify-between pb-3 border-b border-stone-100">
+                <h2 class="font-serif text-lg font-bold text-burgundy">Thêm khách phát sinh</h2>
+                <button onclick="closeModal('modal-add')" class="p-1.5 rounded-full hover:bg-stone-100 text-stone-500">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="add-guest-form" onsubmit="submitNewGuest(event)" class="space-y-3.5 mt-4">
+                <div class="grid grid-cols-3 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-600 mb-1">Xưng danh</label>
+                        <input id="new-title" type="text" placeholder="Anh/Chị..." class="w-full px-3 py-2.5 border border-stone-200 rounded-xl text-sm focus:outline-none focus:border-burgundy">
+                    </div>
+                    <div class="col-span-2">
+                        <label class="block text-xs font-semibold text-stone-600 mb-1">Tên khách *</label>
+                        <input id="new-name" type="text" required placeholder="Nhập tên khách..." class="w-full px-3 py-2.5 border border-stone-200 rounded-xl text-sm focus:outline-none focus:border-burgundy">
+                    </div>
+                </div>
+                <div class="grid grid-cols-3 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-600 mb-1">Số người *</label>
+                        <input id="new-count" type="number" min="1" max="50" value="1" required class="w-full px-3 py-2.5 border border-stone-200 rounded-xl text-sm focus:outline-none focus:border-burgundy">
+                    </div>
+                    <div class="col-span-2">
+                        <label class="block text-xs font-semibold text-stone-600 mb-1">Chọn nhóm bàn *</label>
+                        <select id="new-group" required class="w-full px-3 py-2.5 border border-stone-200 rounded-xl text-sm bg-white focus:outline-none focus:border-burgundy"></select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-stone-600 mb-1">Quan hệ / Ghi chú</label>
+                    <input id="new-relation" type="text" placeholder="Khách phát sinh..." class="w-full px-3 py-2.5 border border-stone-200 rounded-xl text-sm focus:outline-none focus:border-burgundy">
+                </div>
+                <label class="flex items-center gap-2.5 pt-1 cursor-pointer">
+                    <input id="new-arrived" type="checkbox" checked class="w-4 h-4 accent-emerald-600 rounded">
+                    <span class="text-sm font-medium text-emerald-700">Đánh dấu ĐÃ ĐẾN ngay</span>
+                </label>
+                <div class="flex gap-2.5 pt-2">
+                    <button type="button" onclick="closeModal('modal-add')" class="flex-1 py-2.5 bg-stone-100 text-stone-700 font-semibold rounded-xl text-sm tap-active">Hủy</button>
+                    <button type="submit" class="flex-1 py-2.5 bg-burgundy text-white font-semibold rounded-xl text-sm shadow-sm tap-active">Lưu khách mời</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL XÁC NHẬN RESET DỮ LIỆU ==================== -->
+    <div id="modal-reset" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
+        <div class="bg-white w-full max-w-sm rounded-2xl p-5 shadow-2xl text-center">
+            <div class="w-12 h-12 mx-auto rounded-full bg-rose-100 text-burgundy flex items-center justify-center mb-3">
+                <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+            </div>
+            <h3 class="font-serif text-lg font-bold text-stone-800">Reset dữ liệu check-in?</h3>
+            <p class="text-xs text-stone-500 mt-1.5 leading-relaxed">
+                Toàn bộ trạng thái <strong>Đã đến</strong> và các khách phát sinh thêm mới sẽ bị xóa về mặc định ban đầu.
+            </p>
+            <div class="flex gap-2.5 mt-5">
+                <button onclick="closeModal('modal-reset')" class="flex-1 py-2.5 bg-stone-100 text-stone-700 font-semibold rounded-xl text-sm tap-active">Hủy</button>
+                <button onclick="confirmResetData()" class="flex-1 py-2.5 bg-burgundy text-white font-semibold rounded-xl text-sm tap-active">Xác nhận Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL XUẤT BÁO CÁO ==================== -->
+    <div id="modal-export" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
+        <div class="bg-white w-full max-w-sm rounded-2xl p-5 shadow-2xl">
+            <div class="flex items-center justify-between pb-3 border-b border-stone-100">
+                <h3 class="font-serif text-lg font-bold text-burgundy">Xuất báo cáo</h3>
+                <button onclick="closeModal('modal-export')" class="p-1.5 rounded-full hover:bg-stone-100 text-stone-500">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="export-summary" class="my-3.5 p-3 bg-cream rounded-xl text-xs space-y-1 text-stone-700 border border-gold/30"></div>
+            <div class="space-y-2">
+                <button onclick="downloadCSV()" class="w-full py-2.5 bg-burgundy text-white font-semibold rounded-xl text-sm flex items-center justify-center gap-2 tap-active">
+                    <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Tải file Excel (CSV)
+                </button>
+                <button onclick="copySummaryReport()" class="w-full py-2.5 bg-gold/20 text-burgundy font-semibold rounded-xl text-sm flex items-center justify-center gap-2 border border-gold/50 tap-active">
+                    <i data-lucide="copy" class="w-4 h-4"></i> Copy báo cáo nhanh (gửi Zalo)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST THÔNG BÁO ==================== -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 transition-opacity duration-200 bg-stone-900/90 text-white px-4 py-2 rounded-full text-xs font-medium shadow-lg whitespace-nowrap">
+        Thông báo
+    </div>
+
+    <script>
+        // ==================== DỮ LIỆU ĐẦY ĐỦ TỪ PDF REV.07 ====================
+        const GROUPS = [
+            { id: 'g1', name: 'QUÊ TB + QN', tables: 'L01-L03', tableCount: '3 bàn', capacity: 30, manager: 'Bác Huy, Bác Yến' },
+            { id: 'g2', name: 'HỌ NỘI BẮC GIANG', tables: 'L04-L06', tableCount: '3 bàn', capacity: 30, manager: 'Cậu Dương, Mợ Giang' },
+            { id: 'g3', name: 'HỌ NGOẠI BẮC GIANG', tables: 'L07-L09', tableCount: '3 bàn', capacity: 34, manager: 'Chú Hùng, Dì Vân' },
+            { id: 'g4', name: 'KHÁCH NHÀ GÁI', tables: 'L10, L12, L13', tableCount: '3 bàn', capacity: 30, manager: 'Chú Phương' },
+            { id: 'g5', name: 'BẠN YẾN C3', tables: 'L11', tableCount: '1 bàn', capacity: 10, manager: 'Cô Thành' },
+            { id: 'g6', name: 'ĐẠI HỌC Y', tables: 'L14-L16', tableCount: '3 bàn', capacity: 31, manager: 'Cô Ngọc, Chú Dư' },
+            { id: 'g7', name: 'BẠN YẾN TẠI HP', tables: 'L17-L19', tableCount: '3 bàn', capacity: 30, manager: 'Cô Huyên, Cô Thủy' },
+            { id: 'g8', name: 'CỰU VHE', tables: 'L20', tableCount: '1 bàn', capacity: 11, manager: 'Huân, Lan' },
+            { id: 'g9', name: 'VHE', tables: 'L21-L30', tableCount: '10 bàn', capacity: 100, manager: 'Chiêm, Phượng, Cháu Hùng, Linh' },
+            { id: 'g10', name: 'BẠN KIỂN HỌ ĐÀO', tables: 'R01-R02', tableCount: '2 bàn', capacity: 20, manager: 'Trọng' },
+            { id: 'g11', name: 'BẠN KIỂN GOLF', tables: 'R03', tableCount: '1 bàn', capacity: 11, manager: 'Cậu Dương' },
+            { id: 'g12', name: 'BKHN', tables: 'R04-R06', tableCount: '3 bàn', capacity: 33, manager: 'Chú Văn' },
+            { id: 'g13', name: 'HANVICO', tables: 'R07-R12', tableCount: '6 bàn', capacity: 60, manager: 'Anh Vũ, Hà, Vinh' },
+            { id: 'g14', name: 'BẠN KIỂN C2, C3 & KEI 5, GIZ 30', tables: 'R13-R16', tableCount: '4 bàn ghép', capacity: 40, manager: 'Quang, Chú Thụ, Chú Hùng' },
+            { id: 'g15', name: 'HÀNG XÓM', tables: 'R17-R18', tableCount: '2 bàn', capacity: 20, manager: 'Chú Thụ, Chú Hùng' },
+            { id: 'g16', name: 'ĐỐI TÁC VHE', tables: 'R19-R23', tableCount: '5 bàn', capacity: 53, manager: 'Huân, Lan' },
+            { id: 'g17', name: 'BẠN NHI', tables: 'R24', tableCount: '1 bàn', capacity: 10, manager: 'Thảo' },
+            { id: 'g18', name: 'CANARY + BẠN LINH', tables: 'R26-R27', tableCount: '2 bàn', capacity: 21, manager: 'Lợi' },
+            { id: 'g19', name: 'BẠN ĐỨC', tables: 'R25, R28-R30', tableCount: '4 bàn', capacity: 40, manager: 'Tún, Chương' },
+            { id: 'g20', name: 'GIA ĐÌNH + G8 (Dự phòng)', tables: '3 bàn Spare', tableCount: '3 bàn', capacity: 30, manager: 'Tự sắp xếp' }
+        ];
+
+        // Định dạng gọn: [groupId, relation, title, name, count]
+        const RAW_GUESTS = [
+            // Nhóm 1: QUÊ TB + QN
+            ['g1','Quê Thái Bình','Bác','Đông',1],['g1','Quê Thái Bình','Mợ','Hảo',1],['g1','Quê Thái Bình','Cậu','Đại',1],['g1','Quê Thái Bình','Cậu','Đơn',1],
+            ['g1','Quê Thái Bình','Anh','Hà',1],['g1','Quê Thái Bình','Anh','Hương - Liễu',2],['g1','Quê Thái Bình','Anh','Cường',1],['g1','Quê Thái Bình','Anh','Thuận',1],
+            ['g1','Quê Thái Bình','Anh','Thuân',1],['g1','Quê Thái Bình','Anh','Thụy',1],['g1','Quê Thái Bình','Chú','Vận',1],['g1','Quê Thái Bình','Anh','Văn',1],
+            ['g1','Quê Thái Bình','Em','Văn',1],['g1','Quê Thái Bình','Anh','Chiến (Thăng)',1],['g1','Quê Thái Bình','Em','Biên',1],['g1','Quê Thái Bình','Em','Bái',1],
+            ['g1','Quê Thái Bình','Anh/Chị','Kiên - Vân',1],['g1','Quê Thái Bình','Anh/Chị','Cường - Vân',1],['g1','Quê Thái Bình','Anh/Chị','Phong - Thủy',1],['g1','Quê Thái Bình','Cậu/Mợ','Huyền - Phương',1],
+            ['g1','Quê Thái Bình','Chú/Dì','Tới - Mượt',1],['g1','Quê Thái Bình','Anh/Chị','Tiến - Dậu',1],['g1','Quê Thái Bình','Bạn','Huy',1],['g1','Quê Thái Bình','Anh/Chị','Thắng - Oanh',1],
+            ['g1','Gia đình bên nội','Anh','Huy',1],['g1','Gia đình bên nội','Chị','Yến',1],['g1','Gia đình bên nội','Chị','Loan',1],['g1','Gia đình bên nội','Bà','Thủy',1],
+
+            // Nhóm 2: HỌ NỘI BẮC GIANG
+            ['g2','Họ nội Bắc Giang','Anh','Lý',1],['g2','Họ nội Bắc Giang','Anh','Quý',1],['g2','Họ nội Bắc Giang','Anh/Chị','Phú - Định',1],['g2','Họ nội Bắc Giang','Anh','Nam',2],
+            ['g2','Họ nội Bắc Giang','Chị','Thìn (Phương)',1],['g2','Họ nội Bắc Giang','Chị','Hà',1],['g2','Họ nội Bắc Giang','Anh','Thanh',1],['g2','Họ nội Bắc Giang','Chị','Hảo',1],
+            ['g2','Họ nội Bắc Giang','Chị','Hồng',1],['g2','Họ nội Bắc Giang','Chị','Loan',1],['g2','Họ nội Bắc Giang','Chị','Phú',1],['g2','Họ nội Bắc Giang','Anh','Chi',1],
+            ['g2','Họ nội Bắc Giang','Anh','Ngọc',1],['g2','Họ nội Bắc Giang','Anh','Trường',1],['g2','Họ nội Bắc Giang','Anh/Chị','Trường - Hiên',2],['g2','Họ nội Bắc Giang','Anh/Chị','Hiền - Nam',1],
+            ['g2','Họ nội Bắc Giang','Cháu','Ân',1],['g2','Họ nội Bắc Giang','Anh','Sơn',1],['g2','Họ nội Bắc Giang','Anh','Thủy',1],['g2','Họ nội Bắc Giang','Thím','Toàn',1],
+            ['g2','Họ nội Bắc Giang','Em','Hương',1],['g2','Họ nội Bắc Giang','Em','Giang - Mạnh',2],['g2','Họ nội Bắc Giang','Cháu','Ly',1],['g2','Họ nội Bắc Giang','Em','Dung - Hà',2],
+
+            // Nhóm 3: HỌ NGOẠI BẮC GIANG
+            ['g3','Họ ngoại Bắc Giang','Dì','Tư',1],['g3','Họ ngoại Bắc Giang','Chú','Chuẩn',1],['g3','Họ ngoại Bắc Giang','Em','Tuấn',1],['g3','Họ ngoại Bắc Giang','Em','Huy',1],
+            ['g3','Họ ngoại Bắc Giang','Cậu','Hùng',1],['g3','Họ ngoại Bắc Giang','Mợ','Nguyệt',1],['g3','Họ ngoại Bắc Giang','Em','Bích',1],['g3','Họ ngoại Bắc Giang','Mợ','Hoa',1],
+            ['g3','Họ ngoại Bắc Giang','Em','Thủy',1],['g3','Họ ngoại Bắc Giang','Em','Hanh',1],['g3','Họ ngoại Bắc Giang','Mợ','Lịch',1],['g3','Họ ngoại Bắc Giang','Cậu','Hồng',1],
+            ['g3','Họ ngoại Bắc Giang','Dì','Dung',1],['g3','Họ ngoại Bắc Giang','Dì','Phương',1],['g3','Họ ngoại Bắc Giang','Dì','Hương',1],['g3','Họ ngoại Bắc Giang','Em','Lan Anh',1],
+            ['g3','Họ ngoại Bắc Giang','Bà','Nga',1],['g3','Họ ngoại Bắc Giang','Cậu','Hà',1],['g3','Họ ngoại Bắc Giang','Dì','Huệ',1],['g3','Họ ngoại Bắc Giang','Bác','Lâm',1],
+            ['g3','Họ ngoại Bắc Giang','Bác','Đăng',1],['g3','Họ ngoại Bắc Giang','Cậu','Lập',1],['g3','Họ ngoại Bắc Giang','Cậu','Nam',1],['g3','Họ ngoại Bắc Giang','Bác','Xuân',1],
+            ['g3','Họ ngoại Bắc Giang','Bác','Ngọc',1],['g3','Họ ngoại Bắc Giang','Bác','Tú',1],['g3','Họ ngoại Bắc Giang','Bác','Tài',1],['g3','Họ ngoại Bắc Giang','Bác','Thạch',1],
+            ['g3','Họ ngoại Bắc Giang','Bác','Sang',1],['g3','Họ ngoại Bắc Giang','Bác','Tâm',1],['g3','Họ ngoại Bắc Giang','Em','Linh',1],['g3','Họ ngoại Bắc Giang','Cô chú','Chiến - Dự',1],
+            ['g3','Họ ngoại Bắc Giang','Em','Dũng',1],['g3','Họ ngoại Bắc Giang','Chú','Thắng',1],['g3','Gia đình bên ngoại','Bà','Hải',1],['g3','Gia đình bên ngoại','Cháu','Cốm',1],
+            ['g3','Gia đình bên ngoại','Cháu','Xu',1],
+
+            // Nhóm 4: KHÁCH NHÀ GÁI
+            ['g4','Khách nhà gái QN','','Đoàn nhà gái (chưa có tên chi tiết)',30],
+
+            // Nhóm 5: BẠN YẾN C3
+            ['g5','Bạn Yến C3','Bạn','Thủy',1],['g5','Bạn Yến C3','Bạn','Vân Anh',1],['g5','Bạn Yến C3','Bạn','Hương',1],['g5','Bạn Yến C3','Bạn','Yến',1],
+            ['g5','Bạn Yến C3','Bạn','Hữu',1],['g5','Bạn Yến C3','Bạn','Lý Giang',1],['g5','Bạn Yến C3','Bạn','Thăng',1],['g5','Bạn Yến C3','Bạn','Hoàn',1],
+            ['g5','Bạn Yến C3','Bạn','Điều',1],['g5','Bạn Yến C3','Bạn','Thái',1],
+
+            // Nhóm 6: ĐẠI HỌC Y
+            ['g6','Đại học Y HP','Anh/Chị','Cường-Ngọc',1],['g6','Đại học Y HP','Chị','Thanh',1],['g6','Đại học Y HP','Em','Tâm',1],['g6','Đại học Y HP','Em','Hằng',1],
+            ['g6','Đại học Y HP','Em','Vượng',1],['g6','Đại học Y HP','Em','Dư - Ngọc',2],['g6','Đại học Y HP','Em','Huy - Oanh',1],['g6','Đại học Y HP','Cháu','Phượng',1],
+            ['g6','Đại học Y HP','Cháu','Phương',1],['g6','Đại học Y HP','Cháu','Trinh',1],['g6','Đại học Y HP','Cháu','Thành',1],['g6','Đại học Y HP','Cháu','Dương',1],
+            ['g6','Đại học Y HP','Cháu','Nữ',1],['g6','Đại học Y HP','Bạn','Hảo',2],['g6','Đại học Y HP','Bạn','Thương',1],['g6','Đại học Y HP','Bạn','Xuân',1],
+            ['g6','Đại học Y HP','Bạn','Ngọc',1],['g6','Đại học Y HP','Bạn','Phương',1],['g6','Đại học Y HP','Bạn','Lan',1],['g6','Đại học Y HP','Bạn','Nhung',1],
+            ['g6','Đại học Y HP','Bạn','Hương (Chíp)',1],['g6','Đại học Y HP','Bạn','Thái (KST)',1],['g6','Đại học Y HP','Bạn','Nam',1],['g6','Đại học Y HP','Bạn','Yên',1],
+            ['g6','Đại học Y HP','Bạn','Sơn',1],['g6','Đại học Y HP','Bạn','Vân',1],['g6','Đại học Y HP','Bạn','Lụa',1],['g6','Đại học Y HP','Bạn','Nhung - Long',1],
+            ['g6','Đại học Y HP','Anh','Nam Hóa Sinh',1],
+
+            // Nhóm 7: BẠN YẾN TẠI HP
+            ['g7','Bạn Yến tại HP','Bạn','Mai Phương',1],['g7','Bạn Yến tại HP','Em','Mai (Bv Green)',1],['g7','Bạn Yến tại HP','Em','Hải - Thủy',1],['g7','Bạn Yến tại HP','Em','Nhâm',1],
+            ['g7','Bạn Yến tại HP','Em','Hiền',1],['g7','Bạn Yến tại HP','Em','Hằng',1],['g7','Bạn Yến tại HP','Em','Nhung',1],['g7','Bạn Yến tại HP','Em','Quang',1],
+            ['g7','Bạn Yến tại HP','Em','Trang',1],['g7','Bạn Yến tại HP','Em','Ngọc',1],['g7','Bạn Yến tại HP','Em','Thúy',1],['g7','Bạn Yến tại HP','Em','Toán',1],
+            ['g7','Bạn Yến tại HP','Em','Vân Anh - Cường',1],['g7','Bạn Yến tại HP','Anh/Chị','Cường - Hiền',1],['g7','Bạn Yến tại HP','Anh/Chị','Huy - Hiền',1],['g7','Bạn Yến tại HP','Anh/Chị','Hậu-Hương',1],
+            ['g7','Bạn Yến tại HP','Chị','Oanh',1],['g7','Bạn Yến tại HP','Em','Xuân',1],['g7','Bạn Yến tại HP','Em','Duyến',1],['g7','Bạn Yến tại HP','Chị','Nga',1],
+            ['g7','Bạn Yến tại HP','Chị','Thúy',1],['g7','Bạn Yến tại HP','Em','Hoan',1],['g7','Bạn Yến tại HP','Em','Thu',1],['g7','Bạn Yến tại HP','Em','Liên',1],
+            ['g7','Bạn Kiển-Yến','Em','Huyên',1],['g7','Bạn Kiển-Yến','Cháu','Minh Anh',1],['g7','Bạn Kiển-Yến','Cháu','Bi',1],['g7','Bạn Kiển-Yến','Cháu','Bo',1],
+
+            // Nhóm 8: CỰU VHE
+            ['g8','Cựu VHE','Em','Thái',1],['g8','Cựu VHE','Em','Trấn Sơn',1],['g8','Cựu VHE','Em','Nghĩa',1],['g8','Cựu VHE','Em','Chinh',1],
+            ['g8','Cựu VHE','Em','Huần',1],['g8','Cựu VHE','Em','Thông - Mai',1],['g8','Cựu VHE','Em','Sáng',1],['g8','Cựu VHE','Em','Dũng - Mây',1],
+            ['g8','Cựu VHE','Anh','Khang',1],['g8','Cựu VHE','Anh','Giang',1],['g8','Cựu VHE','Em','Phúc',1],
+
+            // Nhóm 9: VHE
+            ['g9','VHE-HTSX','Em','Trần Thanh Tú',1],['g9','VHE-Kỹ thuật','Em','Phạm Văn Nhật',1],['g9','VHE-Kỹ thuật','Em','Cao Công Mạnh',1],['g9','VHE-Kỹ thuật','Em','Đồng Phước Đức',1],
+            ['g9','VHE-Cung ứng','Em','Nguyễn Thị Ngọc Lan',2],['g9','VHE-Cung ứng','Em','Đỗ Minh Hiếu',1],['g9','VHE-Cung ứng','Em','Phạm Thị Huyên',1],['g9','VHE-Cung ứng','Em','Cao Hoàng Việt',1],
+            ['g9','VHE-Cung ứng','Em','Nguyễn Thị Diệp',1],['g9','VHE-Cung ứng','Em','Trần Thành Hưng',1],['g9','VHE-Cung ứng','Em','Lê Trung Kiên',1],['g9','VHE-Cung ứng','Em','Trịnh Đắc Dương',1],
+            ['g9','VHE-Cung ứng','Em','Nguyễn Duy Hiếu',1],['g9','VHE-Cung ứng','Em','Nguyễn Thị Mai Phương',1],['g9','VHE-Cung ứng','Em','Tô Thị Thảo Vy',1],['g9','VHE-Kế toán','Em','Đỗ Thị Dung - Huy',2],
+            ['g9','VHE-Kế toán','Em','Nguyễn Thị Hường',1],['g9','VHE-Kế toán','Em','Nguyễn Kiên Định',1],['g9','VHE-Kế toán','Em','Mai Thị Oanh',1],['g9','VHE-HCNS','Em','Dương Thị Nam Phương',1],
+            ['g9','VHE-HCNS','Em','Lê Thị Chình',1],['g9','VHE-HCNS','Em','Lê Thị Hà',1],['g9','VHE-HCNS','Em','Nguyễn Đại Lộc',1],['g9','VHE-HCNS','Em','Khổng Thị Khánh Linh',1],
+            ['g9','VHE-HCNS','Em','Nguyễn Hải Hà',1],['g9','VHE-Dự án','Em','Ngô Văn Huân',1],['g9','VHE-Dự án','Em','Phùng Văn Vinh',1],['g9','VHE-Dự án','Em','Nguyễn Duy Phương',1],
+            ['g9','VHE-Dự án','Em','Trương Thùy Linh',1],['g9','VHE-QHSE','Em','Đỗ Đức Toàn',1],['g9','VHE-QHSE','Em','Nguyễn Văn Tú',1],['g9','VHE-QHSE','Em','Nguyễn Văn Thúy',1],
+            ['g9','VHE-QHSE','Em','Lê Thị Huyên',1],['g9','VHE-QHSE','Em','Chu Tiến Vũ',1],['g9','VHE-QHSE','Em','Trần Mạnh Cường',1],['g9','VHE-QHSE','Em','Đào Đức Vinh',1],
+            ['g9','VHE-QHSE','Em','Hoàng Văn Thu',1],['g9','VHE-QHSE','Em','Đinh Văn Toản',1],['g9','VHE-Sản xuất','Em','Trần Văn Chiêm',1],['g9','VHE-Sản xuất','Em','Lương Văn Hữu',1],
+            ['g9','VHE-Sản xuất','Em','Lê Văn Mạnh',1],['g9','VHE-Sản xuất','Em','Đỗ Văn Trọng',1],['g9','VHE-Sản xuất','Em','Đoàn Mạnh Hùng',1],['g9','VHE-Sản xuất','Em','Đặng Phương Nam',1],
+            ['g9','VHE-Sản xuất','Em','Hoàng Công Vĩnh',1],['g9','VHE-Sản xuất','Em','Phan Anh Dũng',1],['g9','VHE-Sản xuất','Em','Đỗ Thị Trang',1],['g9','VHE-Sản xuất','Em','Ngô Văn Quang',1],
+            ['g9','VHE-MK/CT','Em','Đỗ Văn Thức',1],['g9','VHE-MK/CT','Em','Nguyễn Tuấn Tuấn',1],['g9','VHE-MK/CT','Em','Hoàng Xuân Dương',1],['g9','VHE-MK/CT','Em','Kiều Văn Quyết',1],
+            ['g9','VHE-MK/CT','Em','Nguyễn Văn Minh',1],['g9','VHE-MK/CT','Em','Phan Văn Thắng',1],['g9','VHE-MK/CT','Em','Phùng Văn Sơn',1],['g9','VHE-MK/CT','Em','Vũ Đức Khuê',1],
+            ['g9','VHE-FU1','Em','Lê Văn Phong',1],['g9','VHE-FU1','Em','Trần Văn Thắng',1],['g9','VHE-FU1','Em','Hoàng Đức Long',1],['g9','VHE-FU1','Em','Nguyễn Hữu Luật',1],
+            ['g9','VHE-FU3','Em','Nguyễn Như Lự',1],['g9','VHE-FU3','Em','Ngô Hồng Phán',1],['g9','VHE-FU3','Em','Trần Đình Nhật',1],['g9','VHE-FU3','Em','Nguyễn Văn Cường',1],
+            ['g9','VHE-FU3','Em','Lê Văn Mạnh (L3)',1],['g9','VHE-FU4','Em','Hà Thị Thu Huyền',1],['g9','VHE-FU4','Em','Đỗ Văn Thắng',1],['g9','VHE-FU4','Em','Nguyễn Tiến Đạt',1],
+            ['g9','VHE-FU6','Em','Nguyễn Hữu Quang',1],['g9','VHE-Hàn V3','Em','Trần Văn Hậu',1],['g9','VHE-Hàn V3','Em','Đỗ Danh Đoàn',1],['g9','VHE-FU5','Em','Phạm Văn Trung',1],
+            ['g9','VHE-FU5','Em','Nguyễn Văn Kiên',1],['g9','VHE-FU5','Em','Nguyễn Cao Hiếu',1],['g9','VHE-FU5','Em','Đỗ Văn Hoàng',1],['g9','VHE-FU5','Em','Phạm Quốc Chung',1],
+            ['g9','VHE-FU5','Em','Vũ Trọng Kiên',1],['g9','VHE-FU5','Em','Nguyễn Văn Hiếu',1],['g9','VHE-Hàn V1','Em','Trịnh Đức Hạnh',1],['g9','VHE-Hàn V1','Em','Đỗ Thị Thanh Nguyệt',1],
+            ['g9','VHE-Hàn V1','Em','Doãn Thanh Hiếu',1],['g9','VHE-Hàn V1','Em','Phạm Văn Hưởng',1],['g9','VHE-Hàn V1','Em','Đặng Đức Vũ',1],['g9','VHE-Hàn V1','Em','Lê Đình Sơn',1],
+            ['g9','VHE-Hàn V1','Em','Đỗ Văn Nam',1],['g9','VHE-Hàn V1','Em','Lê Văn Thành',1],['g9','VHE-Hàn V1','Em','Bùi Công Lịch',1],['g9','VHE-Paint','Em','Hà Huy Trưởng',1],
+            ['g9','VHE-Paint','Em','Nguyễn Văn Kiên (PT.PK)',1],['g9','VHE-Paint','Em','Lê Kim Dung',1],['g9','VHE-Paint','Em','Vũ Thị Thảnh',1],['g9','VHE-Paint','Em','Đỗ Thị Hà',1],
+            ['g9','VHE-Paint','Em','Giang Thị Luyến',1],['g9','VHE-Packing','Em','Bùi Văn Duy',1],['g9','VHE-Packing','Em','Đào Minh Dương',1],['g9','VHE-Packing','Em','Nguyễn Văn Thưởng',1],
+            ['g9','VHE-Xe nâng','Em','Nguyễn Xuân Mãi',1],['g9','VHE-Xe nâng','Em','Trần Văn Trung',1],
+
+            // Nhóm 10: BẠN KIỂN HỌ ĐÀO
+            ['g10','Bạn Kiển Họ Đào','Anh','Trịnh',1],['g10','Bạn Kiển Họ Đào','Chú','Hởi',1],['g10','Bạn Kiển Họ Đào','Anh','Bạn',1],['g10','Bạn Kiển Họ Đào','Anh','Sáu',1],
+            ['g10','Bạn Kiển Họ Đào','Em','Thiệp',1],['g10','Bạn Kiển Họ Đào','Em','Giang',1],['g10','Bạn Kiển Họ Đào','Em','Trọng',1],['g10','Bạn Kiển Họ Đào','Em','Hùng',1],
+            ['g10','Bạn Kiển Họ Đào','Em','Quỳnh Anh',1],['g10','Bạn Kiển Họ Đào','Em','Huynh',1],['g10','Bạn Kiển Họ Đào','Em','Hải - Thu',2],['g10','Bạn Kiển Họ Đào','Chị','Phượng',1],
+            ['g10','Bạn Kiển Họ Đào','Em','Lộc',1],['g10','Bạn Kiển Họ Đào','Em','Cường',1],['g10','Bạn Kiển Họ Đào','Em','Khương',1],['g10','Bạn Kiển Họ Đào','Em','Lâm',1],
+            ['g10','Bạn Kiển Họ Đào','Em','Hưng',1],['g10','Bạn Kiển Họ Đào','Anh','Sự',1],['g10','Bạn Kiển Họ Đào','Anh','Đoài',1],
+
+            // Nhóm 11: BẠN KIỂN GOLF
+            ['g11','Bạn Kiển Golf','Anh','Hùng',1],['g11','Bạn Kiển Golf','Anh','Tú',1],['g11','Bạn Kiển Golf','Em','Hoàng',1],['g11','Bạn Kiển Golf','Em','Lan Anh',1],
+            ['g11','Bạn Kiển Golf','Anh','Vân',1],['g11','Bạn Kiển Golf','Anh','Thắng',1],['g11','Bạn Kiển Golf','Anh','Sến',1],['g11','Bạn Kiển Golf','Anh','Thành',1],
+            ['g11','Bạn Kiển Golf','Bạn','Sơn',1],['g11','Bạn Kiển Golf','Anh','Bình',1],['g11','Bạn Kiển Golf','Anh','Tháp',1],
+
+            // Nhóm 12: BKHN
+            ['g12','Hội BKHN tại HP','Anh','Long',1],['g12','Hội BKHN tại HP','Anh','Khôi',1],['g12','Hội BKHN tại HP','Anh','Cường',1],['g12','Hội BKHN tại HP','Anh','Thái',1],
+            ['g12','Hội BKHN tại HP','Anh','Giang',1],['g12','Hội BKHN tại HP','Anh','Nguyên',1],['g12','Hội BKHN tại HP','Anh','Dũng',1],['g12','Hội BKHN tại HP','Anh','Bảo',1],
+            ['g12','Hội BKHN tại HP','Chị','Thảo',1],['g12','Hội BKHN tại HP','Anh','Thắng',1],['g12','Hội BKHN tại HP','Anh','Bùi Hồng Sơn',1],['g12','Hội BKHN tại HP','Anh','Tân',1],
+            ['g12','Hội BKHN tại HP','Chị','Hoàng Anh',1],['g12','Hội BKHN tại HP','Anh','Tú',1],['g12','Hội BKHN tại HP','Em','Tuyển',1],['g12','Hội BKHN tại HP','Anh','Đê',1],
+            ['g12','Bạn Kiển ĐHBK HN','Anh','Thành',1],['g12','Bạn Kiển ĐHBK HN','Anh','Huyền',1],['g12','Bạn Kiển ĐHBK HN','Bạn','Nam',1],['g12','Bạn Kiển ĐHBK HN','Bạn','Nam',1],
+            ['g12','Bạn Kiển ĐHBK HN','Bạn','Tuấn',1],['g12','Bạn Kiển ĐHBK HN','Bạn','Nhân',1],['g12','Bạn Kiển ĐHBK HN','Bạn','Sơn',1],['g12','Bạn Kiển ĐHBK HN','Bạn','Đồng',1],
+            ['g12','Bạn Kiển ĐHBK HN','Bạn','Thái',1],['g12','Bạn Kiển ĐHBK HN','Bạn','Thành',1],['g12','Bạn Kiển ĐHBK HN','Bạn','Phương',1],['g12','Bạn Kiển ĐHBK HN','Bạn','Thành',1],
+            ['g12','Bạn Kiển ĐHBK HN','Bạn','Sơn',1],['g12','Bạn Kiển ĐHBK HN','Bạn','Nam',1],['g12','Bạn Kiển ĐHBK HN','Bạn','Đăng',1],['g12','Bạn Kiển ĐHBK HN','Bạn','Chung',1],
+            ['g12','Bạn Kiển ĐHBK HN','Bạn','Hợp',1],
+
+            // Nhóm 13: HANVICO
+            ['g13','Hội Anh Em Hanvico','Anh','Thị',1],['g13','Hội Anh Em Hanvico','Anh','Thông',1],['g13','Hội Anh Em Hanvico','Anh','Tân',1],['g13','Hội Anh Em Hanvico','Anh','Kính',1],
+            ['g13','Hội Anh Em Hanvico','Anh','Năm',1],['g13','Hội Anh Em Hanvico','Anh','Huy',1],['g13','Hội Anh Em Hanvico','Anh','Luân',1],['g13','Hội Anh Em Hanvico','Anh','Đức',1],
+            ['g13','Hội Anh Em Hanvico','Anh','Dũng',1],['g13','Hội Anh Em Hanvico','Anh','Minh',1],['g13','Hội Anh Em Hanvico','Anh','Vinh',1],['g13','Hội Anh Em Hanvico','Anh','Trang',1],
+            ['g13','Hội Anh Em Hanvico','Anh','Mạnh',1],['g13','Hội Anh Em Hanvico','Bạn','Hùng',1],['g13','Hội Anh Em Hanvico','Bạn','Hùng',1],['g13','Hội Anh Em Hanvico','Bạn','Nhã',1],
+            ['g13','Hội Anh Em Hanvico','Bạn','Chính',1],['g13','Hội Anh Em Hanvico','Bạn','Tuấn',1],['g13','Hội Anh Em Hanvico','Bạn','Thọ',1],['g13','Hội Anh Em Hanvico','Em','Thiểu',1],
+            ['g13','Hội Anh Em Hanvico','Em','Trung',1],['g13','Hội Anh Em Hanvico','Anh','Hải',1],['g13','Hanvico','Anh','Chiến',1],['g13','Hanvico','Chị','Mùi',1],
+            ['g13','Hanvico','Anh','Sinh Hải',1],['g13','Hanvico','Chị','Thêm',1],['g13','Hanvico','Bạn','Hương',1],['g13','Hanvico','Bạn','Quang - Hà',1],
+            ['g13','Hanvico','Bạn','Phong',1],['g13','Hanvico','Bạn','Vượng - Lan',2],['g13','Hanvico','Em','Hiền',1],['g13','Hanvico','Em','Hoa',1],
+            ['g13','Hanvico','Em','Hoa',1],['g13','Hanvico','Em','Thoa',1],['g13','Hanvico','Em','Nhật',1],['g13','Hanvico','Em','Trang',1],
+            ['g13','Hanvico','Em','Năm',1],['g13','Hanvico','Em','Hòa',1],['g13','Hanvico','Em','Huyền - Thắng',2],['g13','Hanvico','Em','Hào',1],
+            ['g13','Hanvico','Em','Hiệp',1],['g13','Hanvico','Em','Dũng',1],['g13','Hanvico','Em','Tuấn',1],['g13','Hanvico','Em','Kiên - Thu',2],
+            ['g13','Hanvico','Em','Vũ Hà',1],['g13','Hanvico','Em','Thành',1],['g13','Hanvico','Em','Việt - Vượng',1],['g13','Hanvico','Em','Minh',1],
+            ['g13','Hanvico','Bạn','Quỳnh (HVC KT)',1],['g13','Hanvico','Em','Tuấn Anh (HVC Sales)',1],['g13','Hanvico','Em','Hưng (HVC QA)',1],['g13','Hanvico','Em','Vượng (HVC SX)',1],
+            ['g13','Hanvico','Em','Dung (HVC XNK)',1],['g13','Hanvico','Em','Dũng (HVC XNK)',1],
+
+            // Nhóm 14: BẠN KIỂN C2, C3 & KEI 5, GIZ 30
+            ['g14','Bạn Kiển C2','Bạn','Đại',1],['g14','Bạn Kiển C2','Bạn','Đức',1],['g14','Bạn Kiển C2','Bạn','Minh',1],['g14','Bạn Kiển C2','Bạn','Hiển',1],
+            ['g14','Bạn Kiển C2','Bạn','Xuân',1],['g14','Bạn Kiển C3','Bạn','Huy',1],['g14','Bạn Kiển C3','Bạn','Tiễn',1],['g14','Bạn Kiển C3','Bạn','Hương',1],
+            ['g14','Bạn Kiển C3','Bạn','Lê Hường',1],['g14','Bạn Kiển C3','Bạn','Lê',1],['g14','Bạn Kiển C3','Bạn','Quân',1],['g14','Bạn Kiển C3','Bạn','Thao - Thủy',1],
+            ['g14','Bạn Kiển C3','Bạn','Duy',1],['g14','Bạn Kiển C3','Bạn','Vân A',1],['g14','Bạn Kiển C3','Bạn','Dũng',1],['g14','Bạn Kiển C3','Bạn','Tuyên',1],
+            ['g14','Bạn Kiển C3','Bạn','Hồng',1],['g14','Bạn Kiển C3','Bạn','Chiền',1],['g14','Bạn Kiển C3','Bạn','Hồi',1],['g14','Bạn Kiển C3','Bạn','Quang',1],
+            ['g14','Bạn Kiển C3','Bạn','Mẫn',1],['g14','Bạn Kiển C3','Bạn','Tư',1],['g14','Bạn Kiển C3','Bạn','Thanh',1],['g14','Bạn Kiển C3','Bạn','Khiêm',1],
+            ['g14','Bạn Kiển C3','Bạn','Túy',1],['g14','Kei 5','Anh','Quỳnh',1],['g14','Kei 5','Em','Tỉnh',1],['g14','Kei 5','Em','Dưỡng',1],
+            ['g14','Kei 5','Chị','Duyên',1],['g14','Kei 5','Em','Nguyên',1],['g14','Kei 5','Anh','Truyền',1],['g14','Kei 5','Em','Thành',1],
+            ['g14','Kei 5','Em','Phương',1],['g14','GIZ 30','Anh','Nghiệp',1],['g14','GIZ 30','Anh','Trung',1],['g14','GIZ 30','Anh','Sơn',1],
+            ['g14','GIZ 30','Em','Linh',1],['g14','GIZ 30','Em','Minh',1],['g14','GIZ 30','Em','Hằng',1],
+
+            // Nhóm 15: HÀNG XÓM
+            ['g15','Hàng xóm','Em','Công',1],['g15','Hàng xóm','Cô/Chú','Hồi - Khiêm',1],['g15','Hàng xóm','Cô/Chú','Thuấn - Phúc',1],['g15','Hàng xóm','Em','Trang - Thọ',1],
+            ['g15','Hàng xóm','Em','Thân - Hạnh',1],['g15','Hàng xóm','Cháu','Trang - Lâm',1],['g15','Hàng xóm','Anh/Chị','Bình - Vinh',1],['g15','Hàng xóm','Em','Thịnh - Ánh',1],
+            ['g15','Hàng xóm','Em','Quang',1],['g15','Hàng xóm','Anh/Chị','Vinh - Trinh',1],['g15','Hàng xóm','Anh/Chị','Kiến - Lan',1],['g15','Hàng xóm','Anh/Chị','Vũ - Bình',1],
+            ['g15','Hàng xóm','Anh/Chị','Chiến - Đào',1],['g15','Hàng xóm','Anh/Chị','Biên',1],['g15','Hàng xóm','Cháu','Toàn',1],['g15','Hàng xóm','Anh/Chị','Tị',1],
+            ['g15','Hàng xóm','Em','Bông',1],
+
+            // Nhóm 16: ĐỐI TÁC VHE
+            ['g16','Đối tác VHE','Anh','Lượng',1],['g16','Đối tác VHE','Em','Long',1],['g16','Đối tác VHE','Anh','Hùng - Hùng Nguyên',1],['g16','Đối tác VHE','Em','Tiến - Hùng Nguyên',1],
+            ['g16','Đối tác VHE','Anh','Quang - Hùng Nguyên',1],['g16','Đối tác VHE','Em','Yến - IPC',1],['g16','Đối tác VHE','Em','Tín - Hogetsu',1],['g16','Đối tác VHE','Em','Nga - Baogang',2],
+            ['g16','Đối tác VHE','Em','Hiệp - Sao Việt',1],['g16','Đối tác VHE','Anh','Nguyên - Jotune',1],['g16','Đối tác VHE','Em','Đằng - Jotune',1],['g16','Đối tác VHE','Em','Tùng - Carboline',1],
+            ['g16','Đối tác VHE','Bạn','Hải - Hường - Carboline',1],['g16','Đối tác VHE','Em','Vinh - Vsan',1],['g16','Đối tác VHE','Em','Sơn - Nhàn - Weldcom',2],['g16','Đối tác VHE','Em','Tùng - Xây lắp điện',1],
+            ['g16','Đối tác VHE','Em','Huy - Xây lắp điện',1],['g16','Đối tác VHE','Anh','Tuấn - Gỗ Tuấn Thủy',1],['g16','Đối tác VHE','Em','Đức - Kim Đại Phát',1],['g16','Đối tác VHE','Em','Tùng - Phateco',1],
+            ['g16','Đối tác VHE','Em','Mạnh - MTS',2],['g16','Đối tác VHE','Anh','Phúc - Vận tải An phú',1],['g16','Đối tác VHE','Em','Nam - Hoàng Kim',1],['g16','Đối tác VHE','Cháu','Phong - Châu - Thanh Phong',2],
+            ['g16','Đối tác VHE','Chị','Thắm - Dịch vụ nhà ăn',1],['g16','Đối tác VHE','Cháu','Thảo - Dịch vụ nhà ăn',1],['g16','Đối tác VHE','Em','Kiên - Duy Kiên',2],['g16','Đối tác VHE','Anh','Xuân - Sắt vụn',1],
+            ['g16','Đối tác VHE','Anh','Nghĩa - Bảo vệ',1],['g16','Đối tác VHE','Em','Khương - Cty Kiến An',1],['g16','Đối tác VHE','Em','Công - VHP',1],['g16','Đối tác VHE','Em','Vịnh - VHP',1],
+            ['g16','Đối tác VHE','Em','Thảo - Chương - Hoàng Giang',2],['g16','Đối tác VHE','Anh','Hà - Tổ đội',1],['g16','Đối tác VHE','Em','Hà - Tổ đội',1],['g16','Đối tác VHE','Em','Dương - Tổ đội',1],
+            ['g16','Đối tác VHE','Em','Thuận - Tổ đội',1],['g16','Đối tác VHE','Anh','Sỹ - Làm sạch',1],['g16','Đối tác VHE','Em','Đĩnh - Làm sạch',1],['g16','Đối tác VHE','Em','Hào - IHI',1],
+            ['g16','Đối tác VHE','Em','Cường - IHI',1],['g16','Đối tác VHE','Em','Tú - IHI',1],['g16','Đối tác VHE','Bạn','Hà - IHI',1],['g16','Đối tác VHE','Em','Thế Anh - MHI',1],
+            ['g16','Đối tác VHE','Bạn','Thắng - IIA',1],['g16','Đối tác VHE','Mr','AMR - NEM',1],['g16','Đối tác VHE','Mr','MOHAMED - NEM',1],
+
+            // Nhóm 17: BẠN NHI
+            ['g17','Bạn Nhi','Bạn','Bá Trà My',1],['g17','Bạn Nhi','Bạn','Xuân Mai',1],['g17','Bạn Nhi','Bạn','Phương Thảo',1],['g17','Bạn Nhi','Bạn','Mẫn Tuyết Cơ',1],
+            ['g17','Bạn Nhi','Bạn','Thảo béo',1],['g17','Bạn Nhi','Bạn','Đồng minh',1],['g17','Bạn Nhi','Bạn','Quân',1],['g17','Bạn Nhi','Bạn','Diệp',1],
+            ['g17','Bạn Nhi','Bạn','Việt Hoàng',1],['g17','Bạn Nhi','Bạn','Mai Chi',1],
+
+            // Nhóm 18: CANARY + BẠN LINH
+            ['g18','Canary Coffee','Chú','Linh (Bảo vệ)',1],['g18','Canary Coffee','Chú','Minh (Bảo vệ)',1],['g18','Canary Coffee','Em','Ngân',1],['g18','Canary Coffee','Em','Đinh Dương',1],
+            ['g18','Canary Coffee','Em','Quỳnh Anh',1],['g18','Canary Coffee','Em','Quang Bình',1],['g18','Canary Coffee','Em','Thiện Nhân',1],['g18','Canary Coffee','Em','Thế Khang',1],
+            ['g18','Canary Coffee','Em','Vạn Lợi',1],['g18','Canary Coffee','Em','Hà Nhi',1],['g18','Canary Coffee','Em','Lâm Anh',1],['g18','Bạn Linh cá','Bạn','Lam',1],
+            ['g18','Bạn Linh cá','Bạn','Huyền Chi',1],['g18','Bạn Linh cá','Bạn','Nhi',1],['g18','Bạn Linh cá','Bạn','Dương',1],['g18','Bạn Linh cá','Bạn','Vân MN',1],
+            ['g18','Gia đình bên ngoại','Cháu','Cường',1],['g18','Gia đình bên ngoại','Cháu','Thư (Vịt)',1],['g18','Gia đình bên ngoại','Cháu','Đôm',1],['g18','Bạn Kiển-Yến','Cháu','Tiến Anh',1],
+            ['g18','Gia đình + G8','','Linh (chưa đối chiếu)',1],
+
+            // Nhóm 19: BẠN ĐỨC
+            ['g19','Bạn Đức-Nhi','Bạn','Tún +Vi',2],['g19','Bạn Đức-Nhi','Gia đình bạn','Phú',2],['g19','Bạn Đức-Nhi','Gia đình anh','Chương',2],['g19','Bạn Đức-Nhi','Bu','Hương mẹ a Chương',1],
+            ['g19','Bạn Đức-Nhi','Bu','Duyên bánh đa NQ',1],['g19','Bạn Đức-Nhi','Bạn','Khánh Duy',1],['g19','Bạn Đức-Nhi','Bạn','Việt Anh',1],['g19','Bạn Đức-Nhi','Bạn','Quang Tùng',1],
+            ['g19','Bạn Đức-Nhi','Anh','Trường Hói',1],['g19','Bạn Đức-Nhi','Bạn','Long Phạm',1],['g19','Bạn Đức-Nhi','Bạn','Thanh',1],['g19','Bạn Đức-Nhi','Anh','Rym',1],
+            ['g19','Bạn Đức-Nhi','Anh','Bình',1],['g19','Bạn Đức-Nhi','Anh','Thành',1],['g19','Bạn Đức-Nhi','Anh','Phúc Anh',1],['g19','Bạn Đức-Nhi','Anh','Dũng - Linh',1],
+            ['g19','Bạn Đức-Nhi','Anh','Tùng thợ xăm',1],['g19','Bạn Đức-Nhi','Anh','Cường CF',1],['g19','Bạn Đức-Nhi','Bạn','Hiệp Béo',1],['g19','Bạn Đức-Nhi','Anh','Hoàng Bò',1],
+            ['g19','Bạn Đức-Nhi','Anh','Thành lùn',1],['g19','Bạn Đức-Nhi','Anh','Đức Gym',1],['g19','Bạn Đức-Nhi','Em','Tùng',1],['g19','Bạn Đức-Nhi','Anh','Huy mũi',1],
+            ['g19','Bạn Đức-Nhi','Anh','Ozin',1],['g19','Bạn Đức-Nhi','Bạn','Thái',1],['g19','Bạn Đức-Nhi','Em','Khánh DNA',1],['g19','Bạn Đức-Nhi','Em','Hiếu DNA',1],
+            ['g19','Bạn Đức-Nhi','Bạn','Hiếu tr',1],['g19','Bạn Đức-Nhi','Bạn','Hoàng Anh',1],['g19','Bạn Đức-Nhi','Anh','Hiếu - Nhật',1],['g19','Bạn Đức-Nhi','Em','Quân',1],
+            ['g19','Bạn Đức-Nhi','Em','Khánh khỉ',1],['g19','Bạn Đức-Nhi','Em','Thắng Ph',1],['g19','Bạn Đức-Nhi','Bạn','Dâu Tây',1],['g19','Bạn Đức-Nhi','Em','Bảo Khôi',1],
+            ['g19','Bạn Đức-Nhi','Em','Huy Tú',1],
+
+            // Nhóm 20: GIA ĐÌNH + G8 (Dự phòng)
+            ['g20','Gia đình bên nội','Cháu','Hùng',1],['g20','Gia đình bên nội','Cháu','Nhung',1],['g20','Gia đình bên nội','Cháu','Hưng',1],['g20','Gia đình bên nội','Cháu','Phượng',1],
+            ['g20','Gia đình bên ngoại','Em','Hùng',1],['g20','Gia đình bên ngoại','Em','Vân Yến',1],['g20','Gia đình bên ngoại','Em','Dương',1],['g20','Gia đình bên ngoại','Em','Giang',1],
+            ['g20','Gia đình bên ngoại','Em','Thụ',1],['g20','Gia đình bên ngoại','Em','Thành',1],['g20','Gia đình bên ngoại','Cháu','Đức Anh',1],['g20','Gia đình bên ngoại','Cháu','Quốc Anh',1],
+            ['g20','Gia đình bên ngoại','Em','Thu',1],['g20','Gia đình bên ngoại','Em','Phương',1],['g20','Bạn Kiển-Yến','Bạn','Văn',1],['g20','Bạn Kiển-Yến','Em','Vinh',1],
+            ['g20','Bạn Kiển-Yến','Em','Hà',1]
+        ];
+
+        // ==================== QUẢN LÝ TRẠNG THÁI & LOCALSTORAGE ====================
+        const STORAGE_KEY_ARRIVED = 'ruby_wedding_arrived_v1';
+        const STORAGE_KEY_CUSTOM = 'ruby_wedding_custom_guests_v1';
+
+        const groupMap = {};
+        GROUPS.forEach(g => groupMap[g.id] = g);
+
+        let arrivedMap = {};       // { guestId: timestamp }
+        let customGuests = [];     // Danh sách khách phát sinh
+        let allGuests = [];        // Gộp khách gốc + phát sinh
+        let currentView = 'guests';
+        let statusFilter = 'all';
+        let groupFilter = null;
+        let searchQuery = '';
+
+        // Hàm bỏ dấu tiếng Việt để tìm kiếm siêu nhanh
+        function removeAccents(str) {
+            if (!str) return '';
+            return str
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/đ/g, 'd')
+                .replace(/Đ/g, 'D')
+                .toLowerCase()
+                .trim();
+        }
+
+        function loadState() {
+            try {
+                const savedArrived = localStorage.getItem(STORAGE_KEY_ARRIVED);
+                arrivedMap = savedArrived ? JSON.parse(savedArrived) : {};
+                const savedCustom = localStorage.getItem(STORAGE_KEY_CUSTOM);
+                customGuests = savedCustom ? JSON.parse(savedCustom) : [];
+            } catch (e) {
+                console.error('Lỗi đọc localStorage:', e);
+                arrivedMap = {};
+                customGuests = [];
+            }
+            rebuildGuestList();
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY_ARRIVED, JSON.stringify(arrivedMap));
+                localStorage.setItem(STORAGE_KEY_CUSTOM, JSON.stringify(customGuests));
+            } catch (e) {
+                showToast('Không thể lưu vào trình duyệt!');
+            }
+        }
+
+        function rebuildGuestList() {
+            const base = RAW_GUESTS.map((g, idx) => {
+                const group = groupMap[g[0]];
+                const id = `g_${idx + 1}`;
+                const searchBlob = removeAccents(`${g[2]} ${g[3]} ${g[1]} ${group.name} ${group.tables} ${group.manager}`);
+                return {
+                    id,
+                    groupId: g[0],
+                    relation: g[1],
+                    title: g[2],
+                    name: g[3],
+                    count: g[4],
+                    isCustom: false,
+                    searchBlob
+                };
+            });
+
+            const custom = customGuests.map(c => {
+                const group = groupMap[c.groupId] || GROUPS[0];
+                return {
+                    ...c,
+                    isCustom: true,
+                    searchBlob: removeAccents(`${c.title} ${c.name} ${c.relation} ${group.name} ${group.tables} ${group.manager}`)
+                };
+            });
+
+            allGuests = [...custom, ...base];
+        }
+
+        // ==================== CẬP NHẬT DASHBOARD ====================
+        function updateDashboard() {
+            const totalCapacity = GROUPS.reduce((sum, g) => sum + g.capacity, 0);
+            let totalPeople = 0;
+            let arrivedPeople = 0;
+
+            allGuests.forEach(g => {
+                totalPeople += g.count;
+                if (arrivedMap[g.id]) arrivedPeople += g.count;
+            });
+
+            const pendingPeople = totalPeople - arrivedPeople;
+            const emptySeats = totalCapacity - arrivedPeople;
+
+            document.getElementById('stat-total').textContent = totalPeople;
+            document.getElementById('stat-arrived').textContent = arrivedPeople;
+            document.getElementById('stat-pending').textContent = pendingPeople;
+            document.getElementById('stat-empty').textContent = emptySeats;
+
+            document.getElementById('count-all').textContent = totalPeople;
+            document.getElementById('count-arrived').textContent = arrivedPeople;
+            document.getElementById('count-pending').textContent = pendingPeople;
+        }
+
+        // ==================== RENDER DANH SÁCH KHÁCH ====================
+        function getFilteredGuests() {
+            const q = removeAccents(searchQuery);
+            return allGuests.filter(g => {
+                if (groupFilter && g.groupId !== groupFilter) return false;
+                const isArrived = Boolean(arrivedMap[g.id]);
+                if (statusFilter === 'arrived' && !isArrived) return false;
+                if (statusFilter === 'pending' && isArrived) return false;
+                if (q && !g.searchBlob.includes(q)) return false;
+                return true;
+            });
+        }
+
+        function renderGuests() {
+            const container = document.getElementById('guest-list');
+            const emptyState = document.getElementById('empty-state');
+            const list = getFilteredGuests();
+
+            if (list.length === 0) {
+                container.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            // Giới hạn hiển thị mượt mà trên mobile nếu quá dài khi chưa lọc
+            const html = list.map(g => {
+                const group = groupMap[g.groupId];
+                const isArrived = Boolean(arrivedMap[g.id]);
+                const cardClass = isArrived
+                    ? 'bg-emerald-50/70 border-emerald-300'
+                    : 'bg-white border-stone-200/80 hover:border-gold/60';
+                const btnClass = isArrived
+                    ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                    : 'bg-cream text-burgundy border-gold/50 hover:bg-burgundy hover:text-white';
+                const timeStr = isArrived
+                    ? new Date(arrivedMap[g.id]).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+                    : '';
+
+                return `
+                <div class="rounded-2xl border ${cardClass} p-3 shadow-sm transition flex items-center justify-between gap-2.5">
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            ${g.title ? `<span class="text-xs font-medium text-stone-500">${escapeHtml(g.title)}</span>` : ''}
+                            <h3 class="text-[15px] font-bold ${isArrived ? 'text-emerald-900' : 'text-stone-900'} truncate">
+                                ${escapeHtml(g.name)}
+                            </h3>
+                            <span class="px-1.5 py-0.5 rounded-md text-[11px] font-bold ${g.count > 1 ? 'bg-burgundy/10 text-burgundy' : 'bg-stone-100 text-stone-600'}">
+                                ${g.count} người
+                            </span>
+                            ${g.isCustom ? `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-gold/25 text-gold-dark">Phát sinh</span>` : ''}
+                        </div>
+                        <div class="mt-1 flex items-center gap-2 text-[11px] text-stone-500 flex-wrap">
+                            <span class="font-semibold text-burgundy/90 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-100">
+                                Bàn ${escapeHtml(group.tables)}
+                            </span>
+                            <span class="truncate">${escapeHtml(g.relation)}</span>
+                        </div>
+                        <div class="mt-1 text-[11px] text-stone-400 flex items-center justify-between">
+                            <span class="truncate">PT: <strong class="font-medium text-stone-600">${escapeHtml(group.manager)}</strong></span>
+                            ${isArrived ? `<span class="text-emerald-600 font-semibold shrink-0 ml-1">✓ ${timeStr}</span>` : ''}
+                        </div>
+                    </div>
+                    <button
+                        onclick="toggleCheckIn('${g.id}')"
+                        class="shrink-0 w-[86px] py-3 px-2 rounded-xl border font-bold text-xs flex flex-col items-center justify-center gap-0.5 tap-active transition ${btnClass}"
+                    >
+                        <i data-lucide="${isArrived ? 'check-circle-2' : 'circle'}" class="w-4 h-4"></i>
+                        <span>${isArrived ? 'Đã đến' : 'Check-in'}</span>
+                    </button>
+                </div>`;
+            }).join('');
+
+            container.innerHTML = html;
+            lucide.createIcons();
+        }
+
+        // ==================== RENDER SƠ ĐỒ BÀN / CHỖ TRỐNG ====================
+        function renderTables() {
+            const grid = document.getElementById('table-grid');
+            const vacancyMode = document.getElementById('vacancy-mode').value;
+            const q = removeAccents(searchQuery);
+
+            const statsByGroup = {};
+            GROUPS.forEach(g => {
+                statsByGroup[g.id] = { planned: 0, arrived: 0 };
+            });
+
+            allGuests.forEach(g => {
+                if (statsByGroup[g.groupId]) {
+                    statsByGroup[g.groupId].planned += g.count;
+                    if (arrivedMap[g.id]) statsByGroup[g.groupId].arrived += g.count;
+                }
+            });
+
+            const filteredGroups = GROUPS.filter(g => {
+                if (!q) return true;
+                return removeAccents(`${g.name} ${g.tables} ${g.manager}`).includes(q);
+            });
+
+            grid.innerHTML = filteredGroups.map(g => {
+                const st = statsByGroup[g.id];
+                const used = vacancyMode === 'arrived' ? st.arrived : st.planned;
+                const empty = g.capacity - used;
+                const pct = Math.min(100, Math.round((st.arrived / g.capacity) * 100));
+                const isOver = empty < 0;
+
+                return `
+                <div onclick="selectGroupFilter('${g.id}')" class="bg-white rounded-2xl p-3.5 border border-gold/30 shadow-sm hover:border-burgundy/50 cursor-pointer tap-active transition">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <h3 class="font-bold text-sm text-burgundy leading-snug">${escapeHtml(g.name)}</h3>
+                            <p class="text-[11px] text-stone-500 mt-0.5">PT: ${escapeHtml(g.manager)}</p>
+                        </div>
+                        <span class="shrink-0 px-2 py-1 rounded-lg bg-burgundy text-white text-[11px] font-bold">
+                            ${escapeHtml(g.tables)}
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-1.5 mt-3 text-center">
+                        <div class="bg-cream rounded-lg py-1.5">
+                            <div class="text-[10px] text-stone-500">Sức chứa</div>
+                            <div class="text-sm font-bold text-stone-800">${g.capacity}</div>
+                        </div>
+                        <div class="bg-emerald-50 rounded-lg py-1.5">
+                            <div class="text-[10px] text-emerald-700">Đã đến</div>
+                            <div class="text-sm font-bold text-emerald-700">${st.arrived}<span class="text-[10px] font-normal text-stone-400">/${st.planned}</span></div>
+                        </div>
+                        <div class="${isOver ? 'bg-rose-100' : 'bg-amber-50'} rounded-lg py-1.5">
+                            <div class="text-[10px] ${isOver ? 'text-rose-700' : 'text-amber-700'}">Còn trống</div>
+                            <div class="text-sm font-bold ${isOver ? 'text-rose-700' : 'text-amber-700'}">${empty}</div>
+                        </div>
+                    </div>
+
+                    <div class="mt-2.5">
+                        <div class="flex justify-between text-[10px] font-medium text-stone-500 mb-1">
+                            <span>${escapeHtml(g.tableCount)}</span>
+                            <span>${pct}% đã đến</span>
+                        </div>
+                        <div class="w-full h-2 bg-stone-100 rounded-full overflow-hidden">
+                            <div class="h-full bg-gradient-to-r from-emerald-500 to-emerald-600 rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        // ==================== TƯƠNG TÁC NGƯỜI DÙNG ====================
+        function toggleCheckIn(id) {
+            if (arrivedMap[id]) {
+                delete arrivedMap[id];
+                showToast('Đã chuyển về: Chưa đến');
+            } else {
+                arrivedMap[id] = Date.now();
+                const guest = allGuests.find(g => g.id === id);
+                showToast(`Đã check-in: ${guest ? guest.name : 'Khách'}`);
+            }
+            saveState();
+            updateDashboard();
+            renderGuests();
+            if (currentView === 'tables') renderTables();
+        }
+
+        function switchView(view) {
+            currentView = view;
+            const tabGuests = document.getElementById('tab-guests');
+            const tabTables = document.getElementById('tab-tables');
+            const viewGuests = document.getElementById('view-guests');
+            const viewTables = document.getElementById('view-tables');
+            const filterBar = document.getElementById('filter-bar');
+
+            if (view === 'guests') {
+                tabGuests.className = 'py-1.5 text-xs font-semibold rounded-lg transition flex items-center justify-center gap-1.5 bg-burgundy text-white shadow-sm';
+                tabTables.className = 'py-1.5 text-xs font-semibold rounded-lg transition flex items-center justify-center gap-1.5 text-stone-600 hover:text-stone-900';
+                viewGuests.classList.remove('hidden');
+                viewTables.classList.add('hidden');
+                filterBar.classList.remove('hidden');
+                renderGuests();
+            } else {
+                tabTables.className = 'py-1.5 text-xs font-semibold rounded-lg transition flex items-center justify-center gap-1.5 bg-burgundy text-white shadow-sm';
+                tabGuests.className = 'py-1.5 text-xs font-semibold rounded-lg transition flex items-center justify-center gap-1.5 text-stone-600 hover:text-stone-900';
+                viewTables.classList.remove('hidden');
+                viewGuests.classList.add('hidden');
+                filterBar.classList.add('hidden');
+                renderTables();
+            }
+        }
+
+        function setStatusFilter(filter) {
+            statusFilter = filter;
+            document.querySelectorAll('.filter-pill').forEach(btn => {
+                if (btn.dataset.filter === filter) {
+                    btn.className = 'filter-pill px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition bg-burgundy text-white border border-burgundy';
+                } else {
+                    btn.className = 'filter-pill px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition bg-white text-stone-600 border border-stone-200';
+                }
+            });
+            renderGuests();
+        }
+
+        function selectGroupFilter(groupId) {
+            groupFilter = groupId;
+            const badge = document.getElementById('group-filter-badge');
+            document.getElementById('group-filter-label').textContent = groupMap[groupId].name;
+            badge.classList.remove('hidden');
+            switchView('guests');
+        }
+
+        function clearGroupFilter() {
+            groupFilter = null;
+            document.getElementById('group-filter-badge').classList.add('hidden');
+            renderGuests();
+        }
+
+        function handleSearch(val) {
+            searchQuery = val;
+            const clearBtn = document.getElementById('clear-search-btn');
+            if (val.trim()) clearBtn.classList.remove('hidden');
+            else clearBtn.classList.add('hidden');
+            if (currentView === 'guests') renderGuests();
+            else renderTables();
+        }
+
+        function clearSearch() {
+            const input = document.getElementById('search-input');
+            input.value = '';
+            handleSearch('');
+            input.focus();
+        }
+
+        function resetAllFilters() {
+            searchQuery = '';
+            document.getElementById('search-input').value = '';
+            document.getElementById('clear-search-btn').classList.add('hidden');
+            clearGroupFilter();
+            setStatusFilter('all');
+        }
+
+        // ==================== THÊM KHÁCH PHÁT SINH ====================
+        function populateGroupSelect() {
+            const sel = document.getElementById('new-group');
+            sel.innerHTML = GROUPS.map(g => `<option value="${g.id}">${escapeHtml(g.name)} (${escapeHtml(g.tables)})</option>`).join('');
+        }
+
+        function openAddGuestModal() {
+            document.getElementById('add-guest-form').reset();
+            if (groupFilter) document.getElementById('new-group').value = groupFilter;
+            document.getElementById('modal-add').classList.remove('hidden');
+        }
+
+        function submitNewGuest(e) {
+            e.preventDefault();
+            const title = document.getElementById('new-title').value.trim();
+            const name = document.getElementById('new-name').value.trim();
+            const count = parseInt(document.getElementById('new-count').value, 10) || 1;
+            const groupId = document.getElementById('new-group').value;
+            const relation = document.getElementById('new-relation').value.trim() || 'Khách phát sinh';
+            const isArrived = document.getElementById('new-arrived').checked;
+
+            const newId = 'custom_' + Date.now();
+            customGuests.unshift({ id: newId, groupId, relation, title, name, count });
+            if (isArrived) arrivedMap[newId] = Date.now();
+
+            saveState();
+            rebuildGuestList();
+            updateDashboard();
+            renderGuests();
+            if (currentView === 'tables') renderTables();
+            closeModal('modal-add');
+            showToast(`Đã thêm: ${name} (${count} người)`);
+        }
+
+        // ==================== RESET & EXPORT ====================
+        function openResetModal() {
+            document.getElementById('modal-reset').classList.remove('hidden');
+        }
+
+        function confirmResetData() {
+            arrivedMap = {};
+            customGuests = [];
+            saveState();
+            rebuildGuestList();
+            updateDashboard();
+            renderGuests();
+            if (currentView === 'tables') renderTables();
+            closeModal('modal-reset');
+            showToast('Đã reset toàn bộ dữ liệu!');
+        }
+
+        function openExportModal() {
+            let total = 0, arrived = 0;
+            allGuests.forEach(g => {
+                total += g.count;
+                if (arrivedMap[g.id]) arrived += g.count;
+            });
+            document.getElementById('export-summary').innerHTML = `
+                <div class="font-bold text-burgundy">Báo cáo nhanh (Duy Anh & Uyên Nhi)</div>
+                <div>• Tổng khách mời: <strong>${total}</strong> người</div>
+                <div class="text-emerald-700">• Đã đến: <strong>${arrived}</strong> người</div>
+                <div class="text-amber-700">• Chưa đến: <strong>${total - arrived}</strong> người</div>
+                <div>• Khách phát sinh thêm: <strong>${customGuests.reduce((s,c) => s + c.count, 0)}</strong> người</div>
+            `;
+            document.getElementById('modal-export').classList.remove('hidden');
+        }
+
+        function downloadCSV() {
+            const rows = [['Nhóm bàn', 'Số bàn', 'Quan hệ', 'Xưng danh', 'Tên khách', 'Số người', 'Trạng thái', 'Giờ check-in']];
+            allGuests.forEach(g => {
+                const group = groupMap[g.groupId];
+                const isArrived = Boolean(arrivedMap[g.id]);
+                const time = isArrived ? new Date(arrivedMap[g.id]).toLocaleString('vi-VN') : '';
+                rows.push([
+                    group.name,
+                    group.tables,
+                    g.relation,
+                    g.title,
+                    g.name,
+                    g.count,
+                    isArrived ? 'Đã đến' : 'Chưa đến',
+                    time
+                ]);
+            });
+            const csvContent = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Checkin_DuyAnh_UyenNhi_${new Date().toISOString().slice(0,10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            closeModal('modal-export');
+            showToast('Đã tải file báo cáo CSV!');
+        }
+
+        function copySummaryReport() {
+            let total = 0, arrived = 0;
+            const lines = [];
+            GROUPS.forEach(gr => {
+                const gGuests = allGuests.filter(x => x.groupId === gr.id);
+                const gTotal = gGuests.reduce((s,x) => s + x.count, 0);
+                const gArr = gGuests.reduce((s,x) => s + (arrivedMap[x.id] ? x.count : 0), 0);
+                total += gTotal;
+                arrived += gArr;
+                lines.push(`- ${gr.name} (${gr.tables}): ${gArr}/${gTotal} đến`);
+            });
+            const text = `BÁO CÁO CHECK-IN ĐÁM CƯỚI DUY ANH & UYÊN NHI\nTổng đã đến: ${arrived}/${total} khách (Còn chưa đến: ${total - arrived})\n\nChi tiết theo khu vực:\n${lines.join('\n')}`;
+
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            closeModal('modal-export');
+            showToast('Đã copy báo cáo để dán gửi Zalo!');
+        }
+
+        // ==================== TIỆN ÍCH ====================
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.remove('opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.add('opacity-0'), 2000);
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // Khởi chạy ứng dụng
+        window.onload = function() {
+            populateGroupSelect();
+            loadState();
+            updateDashboard();
+            renderGuests();
+            lucide.createIcons();
+        };
+    </script>
+</body>
+</html>
